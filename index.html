@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scène Globale - Traduction Automatique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .vumeter-bar {
+            transition: width 0.1s ease-out;
+        }
+        .transcript-container {
+            scroll-behavior: smooth;
+        }
+        .btn-glowing {
+            box-shadow: 0 0 5px rgba(79, 70, 229, 0.5), 0 0 10px rgba(79, 70, 229, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto bg-gray-800 rounded-2xl shadow-2xl flex flex-col" style="height: 90vh;">
+        
+        <!-- En-tête -->
+        <header class="p-4 border-b border-gray-700 flex justify-between items-center flex-shrink-0">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-theater-masks text-indigo-400 text-2xl"></i>
+                <h1 class="text-xl font-bold">Scène Globale</h1>
+            </div>
+            <div id="status-indicator" class="flex items-center space-x-2">
+                <div id="status-light" class="w-3 h-3 rounded-full bg-gray-500 transition-colors"></div>
+                <span id="status-text" class="text-sm text-gray-400">Hors Ligne</span>
+            </div>
+        </header>
+
+        <!-- Vue Principale (Configuration ou Session) -->
+        <div id="main-view" class="flex-grow flex flex-col p-6 overflow-hidden">
+            
+            <!-- Vue de Configuration (initiale) -->
+            <div id="config-view" class="flex flex-col justify-center items-center h-full text-center">
+                <i class="fas fa-cogs text-6xl text-gray-600 mb-6"></i>
+                <h2 class="text-2xl font-semibold mb-2">Configuration de la Session</h2>
+                <p class="text-gray-400 mb-8">Définissez les langues pour la traduction automatique.</p>
+                <div class="w-full max-w-sm space-y-4">
+                     <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="actor1-language" class="block text-sm font-medium text-gray-300 mb-1 text-left">Langue Acteur 1</label>
+                            <select id="actor1-language" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 text-white">
+                                <option value="fr-FR">Français</option>
+                                <option value="en-US">Anglais (US)</option>
+                                <option value="ar-SA">Arabe</option>
+                                <option value="es-ES">Espagnol</option>
+                                <option value="de-DE">Allemand</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="actor2-language" class="block text-sm font-medium text-gray-300 mb-1 text-left">Langue Acteur 2</label>
+                            <select id="actor2-language" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 text-white">
+                                <option value="en-US">Anglais (US)</option>
+                                <option value="fr-FR">Français</option>
+                                <option value="ar-SA">Arabe</option>
+                                <option value="es-ES">Espagnol</option>
+                                <option value="de-DE">Allemand</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-center pt-2">
+                        <input type="checkbox" id="save-transcript-check" class="h-4 w-4 rounded bg-gray-700 border-gray-600 text-indigo-500 focus:ring-indigo-500" checked>
+                        <label for="save-transcript-check" class="ml-2 block text-sm text-gray-300">Activer la transcription</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vue de Session (active) -->
+            <div id="session-view" class="hidden flex-grow flex flex-col space-y-4 overflow-hidden">
+                <!-- Zone de Transcription -->
+                <div class="flex justify-between items-center text-xs text-gray-400 mb-2">
+                    <span>Traduction automatique en direct</span>
+                </div>
+                <div id="transcript-container" class="flex-grow bg-gray-900/50 p-4 rounded-lg overflow-y-auto transcript-container space-y-4">
+                    <!-- Les bulles de dialogue apparaîtront ici -->
+                </div>
+                <!-- Vumètre et Contrôles -->
+                <div class="flex-shrink-0 space-y-4">
+                    <div>
+                        <label for="gain-slider" class="block text-sm font-medium text-gray-300">Niveau d'Amplification (Voix Acteur 1)</label>
+                        <div class="bg-gray-700 rounded-lg h-4 w-full overflow-hidden mt-1">
+                            <div id="vumeter" class="vumeter-bar bg-green-500 h-full" style="width: 0%;"></div>
+                        </div>
+                        <input type="range" id="gain-slider" min="0" max="5" value="1" step="0.1" class="w-full h-2 bg-transparent rounded-lg appearance-none cursor-pointer -mt-3 relative z-10">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pied de page avec les boutons d'action -->
+        <footer class="p-4 border-t border-gray-700 flex-shrink-0 flex items-center justify-center space-x-4">
+            <button id="start-stop-btn" class="w-1/2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 btn-glowing">
+                Démarrer la Session
+            </button>
+            <button id="download-btn" class="w-1/2 bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-4 rounded-lg transition hidden flex items-center justify-center space-x-2">
+                <i class="fas fa-download"></i>
+                <span>Sauvegarder</span>
+            </button>
+        </footer>
+    </div>
+
+    <script>
+        // --- Références DOM ---
+        const startStopBtn = document.getElementById('start-stop-btn');
+        const statusText = document.getElementById('status-text');
+        const statusLight = document.getElementById('status-light');
+        const gainSlider = document.getElementById('gain-slider');
+        const vumeter = document.getElementById('vumeter');
+        const actor1LangSelect = document.getElementById('actor1-language');
+        const actor2LangSelect = document.getElementById('actor2-language');
+        const configView = document.getElementById('config-view');
+        const sessionView = document.getElementById('session-view');
+        const transcriptContainer = document.getElementById('transcript-container');
+        const saveTranscriptCheck = document.getElementById('save-transcript-check');
+        const downloadBtn = document.getElementById('download-btn');
+
+        // --- Variables Audio & État ---
+        let localStream, audioContext, gainNode, analyserNode, pc1, pc2;
+        let isSessionActive = false;
+        let recognition;
+        let transcriptContent = [];
+
+        // --- Initialisation ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true; // Écoute en continu
+            recognition.interimResults = false;
+        } else {
+            alert("La reconnaissance vocale n'est pas supportée par ce navigateur.");
+        }
+
+        // --- Fonctions de Session ---
+        async function toggleSession() {
+            if (!isSessionActive) await startSession();
+            else await stopSession();
+        }
+
+        async function startSession() {
+            try {
+                updateStatus("Connexion...", "bg-yellow-500");
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                // Pipeline Audio (Souffleur) pour la voix de l'acteur 1
+                const source = audioContext.createMediaStreamSource(localStream);
+                gainNode = audioContext.createGain();
+                gainNode.gain.value = gainSlider.value;
+                analyserNode = audioContext.createAnalyser();
+                analyserNode.fftSize = 256;
+                source.connect(gainNode);
+                gainNode.connect(analyserNode);
+                setupWebRTCLoop(gainNode);
+
+                // Démarrage de la reconnaissance vocale automatique
+                if (recognition) {
+                    recognition.start();
+                }
+
+                // Mise à jour UI
+                isSessionActive = true;
+                configView.classList.add('hidden');
+                sessionView.classList.remove('hidden');
+                startStopBtn.textContent = "Arrêter la Session";
+                startStopBtn.classList.replace('bg-indigo-600', 'bg-red-700');
+                startStopBtn.classList.remove('btn-glowing');
+                if(saveTranscriptCheck.checked) downloadBtn.classList.remove('hidden');
+                updateStatus("En Ligne - Écoute...", "bg-green-500");
+                transcriptContent = [`Session démarrée le ${new Date().toLocaleString('fr-FR')}\n\n`];
+                addTranscriptBubble("Session démarrée. La traduction automatique est active.", "system");
+                drawVumeter();
+
+            } catch (err) {
+                console.error("Erreur de démarrage:", err);
+                updateStatus("Erreur", "bg-red-500");
+                alert(`Erreur d'accès au microphone: ${err.message}`);
+            }
+        }
+
+        async function stopSession() {
+            if (recognition) recognition.stop();
+            if (localStream) localStream.getTracks().forEach(track => track.stop());
+            if (pc1) pc1.close();
+            if (pc2) pc2.close();
+            if (audioContext) await audioContext.close();
+
+            isSessionActive = false;
+            sessionView.classList.add('hidden');
+            configView.classList.remove('hidden');
+            startStopBtn.textContent = "Démarrer la Session";
+            startStopBtn.classList.replace('bg-red-700', 'bg-indigo-600');
+            startStopBtn.classList.add('btn-glowing');
+            downloadBtn.classList.add('hidden');
+            updateStatus("Hors Ligne", "bg-gray-500");
+            vumeter.style.width = '0%';
+        }
+        
+        // --- Logique de Reconnaissance et Traduction Automatique ---
+        if(recognition) {
+            recognition.onresult = async (event) => {
+                const spokenText = event.results[event.results.length - 1][0].transcript.trim();
+                if (spokenText.length < 3) return; // Ignorer les bruits courts
+
+                updateStatus("Analyse...", "bg-blue-500");
+
+                const actor1Lang = actor1LangSelect.value;
+                const actor2Lang = actor2LangSelect.value;
+                const actor1LangName = actor1LangSelect.options[actor1LangSelect.selectedIndex].text;
+                const actor2LangName = actor2LangSelect.options[actor2LangSelect.selectedIndex].text;
+
+                // Appel à Gemini pour détecter et traduire
+                const result = await detectAndTranslate(spokenText, actor1LangName, actor2LangName);
+
+                if (result) {
+                    if (result.detected_language === actor1LangName) {
+                        // C'est l'acteur 1 qui a parlé
+                        addTranscriptBubble(spokenText, "actor1_original");
+                        addTranscriptBubble(result.translated_text, "actor2_translation");
+                    } else {
+                        // C'est l'acteur 2 qui a parlé
+                        addTranscriptBubble(spokenText, "actor2_original");
+                        addTranscriptBubble(result.translated_text, "actor1_translation");
+                        // On lit la traduction à haute voix pour l'acteur 1
+                        speak(result.translated_text, actor1Lang);
+                    }
+                }
+                updateStatus("En Ligne - Écoute...", "bg-green-500");
+            };
+
+            recognition.onend = () => {
+                if (isSessionActive) {
+                    recognition.start(); // Redémarrer l'écoute si la session est toujours active
+                }
+            };
+            
+            recognition.onerror = (event) => {
+                console.error("Erreur de reconnaissance:", event.error);
+                if (event.error !== 'no-speech') {
+                    addTranscriptBubble(`Erreur: ${event.error}`, "system");
+                }
+            };
+        }
+
+        async function detectAndTranslate(text, lang1, lang2) {
+            // NOTE: REMPLACEZ PAR VOTRE VRAIE CLÉ API GOOGLE GEMINI
+            const apiKey = "VOTRE_CLE_API_GEMINI_ICI";
+            if (apiKey === "VOTRE_CLE_API_GEMINI_ICI") {
+                addTranscriptBubble("ERREUR : Clé API non configurée.", "system");
+                return null;
+            }
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`;
+            const prompt = `Analyze the following text: "${text}". First, identify if it is in ${lang1} or ${lang2}. Then, translate it to the other language. Respond with a JSON object with two keys: "detected_language" (which should be either "${lang1}" or "${lang2}") and "translated_text". For example: {"detected_language": "${lang1}", "translated_text": "..."}.`;
+            
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                if (!response.ok) throw new Error(`API Error: ${response.status}`);
+                const result = await response.json();
+                const jsonResponse = result.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+                return JSON.parse(jsonResponse);
+            } catch (error) {
+                console.error("Erreur de détection/traduction:", error);
+                addTranscriptBubble(`Erreur API: ${error.message}`, "system");
+                return null;
+            }
+        }
+
+        // --- Fonctions Utilitaires ---
+        function addTranscriptBubble(text, author) {
+            if (!saveTranscriptCheck.checked) return;
+            const bubble = document.createElement('div');
+            const p = document.createElement('p');
+            p.textContent = text;
+            
+            let authorName = '';
+            let wrapper = document.createElement('div');
+            wrapper.className = 'flex flex-col';
+
+            if (author === 'actor1_translation') { // Traduction pour l'acteur 1
+                wrapper.classList.add('items-end');
+                bubble.className = 'bg-indigo-600 rounded-lg rounded-br-none p-3 max-w-xs md:max-w-md';
+                authorName = `Pour Acteur 1 (${actor1LangSelect.options[actor1LangSelect.selectedIndex].text})`;
+            } else if (author === 'actor2_translation') { // Traduction pour l'acteur 2
+                wrapper.classList.add('items-start');
+                bubble.className = 'bg-teal-600 rounded-lg rounded-bl-none p-3 max-w-xs md:max-w-md';
+                authorName = `Pour Acteur 2 (${actor2LangSelect.options[actor2LangSelect.selectedIndex].text})`;
+            } else if (author === 'actor1_original' || author === 'actor2_original') {
+                wrapper.classList.add('items-start');
+                bubble.className = 'bg-gray-600 rounded-lg rounded-bl-none p-3 max-w-xs md:max-w-md';
+                authorName = 'Original';
+            } else { // System
+                wrapper.classList.add('items-center');
+                bubble.className = 'self-center bg-gray-700 text-xs rounded-full py-1 px-3';
+            }
+            
+            if (author !== 'system') {
+                const authorLabel = document.createElement('span');
+                authorLabel.className = 'text-xs text-gray-400 block mb-1';
+                authorLabel.textContent = authorName;
+                bubble.insertBefore(authorLabel, p);
+            }
+            
+            bubble.appendChild(p);
+            wrapper.appendChild(bubble);
+            transcriptContainer.appendChild(wrapper);
+            transcriptContainer.scrollTop = transcriptContainer.scrollHeight;
+            if(author !== 'system') transcriptContent.push(`[${authorName}] ${text}`);
+        }
+        
+        // <<< MODIFICATION ICI >>>
+        function speak(text, lang) {
+            // S'assure que toute parole précédente est arrêtée pour éviter les superpositions
+            window.speechSynthesis.cancel(); 
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            
+            // On lie le volume de la synthèse vocale au slider d'amplification.
+            // Le slider va de 0 à 5, mais le volume de la synthèse vocale va de 0 à 1.
+            // On prend la valeur du slider et on la limite à 1 pour le volume.
+            const gainValue = parseFloat(gainSlider.value);
+            utterance.volume = Math.min(1, gainValue); // Assure que le volume ne dépasse pas 1
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        async function setupWebRTCLoop(nodeToStream) {
+            pc1 = new RTCPeerConnection();
+            pc2 = new RTCPeerConnection();
+            pc1.onicecandidate = e => e.candidate && pc2.addIceCandidate(e.candidate).catch(console.error);
+            pc2.onicecandidate = e => e.candidate && pc1.addIceCandidate(e.candidate).catch(console.error);
+            pc2.ontrack = e => {
+                const audioPlayback = new Audio();
+                audioPlayback.srcObject = e.streams[0];
+                audioPlayback.play();
+            };
+            const destination = audioContext.createMediaStreamDestination();
+            nodeToStream.connect(destination);
+            destination.stream.getTracks().forEach(track => pc1.addTrack(track, destination.stream));
+            
+            const offer = await pc1.createOffer();
+            await pc1.setLocalDescription(offer);
+            await pc2.setRemoteDescription(offer);
+            const answer = await pc2.createAnswer();
+            await pc2.setLocalDescription(answer);
+            await pc1.setRemoteDescription(answer);
+        }
+
+        function updateStatus(text, colorClass) {
+            statusText.textContent = text;
+            statusLight.className = `w-3 h-3 rounded-full transition-colors ${colorClass}`;
+        }
+
+        function drawVumeter() {
+            if (!isSessionActive) return;
+            const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+            analyserNode.getByteFrequencyData(dataArray);
+            let avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+            vumeter.style.width = Math.min(100, (avg / 128) * 150) + '%';
+            requestAnimationFrame(drawVumeter);
+        }
+
+        function downloadTranscript() {
+            const textToSave = transcriptContent.join('\n');
+            const blob = new Blob([textToSave], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `scene-globale-transcript-${new Date().toISOString()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- Écouteurs d'événements ---
+        startStopBtn.addEventListener('click', toggleSession);
+        gainSlider.addEventListener('input', () => {
+            if (gainNode) gainNode.gain.value = gainSlider.value;
+        });
+        downloadBtn.addEventListener('click', downloadTranscript);
+
+    </script>
+</body>
+</html>
